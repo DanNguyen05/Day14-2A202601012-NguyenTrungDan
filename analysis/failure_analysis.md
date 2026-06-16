@@ -1,31 +1,59 @@
-# Báo cáo Phân tích Thất bại (Failure Analysis Report)
+# Bản Phân Tích Thất Bại
 
-## 1. Tổng quan Benchmark
-- **Tổng số cases:** 50
-- **Tỉ lệ Pass/Fail:** X/Y
-- **Điểm RAGAS trung bình:**
-    - Faithfulness: 0.XX
-    - Relevancy: 0.XX
-- **Điểm LLM-Judge trung bình:** X.X / 5.0
+## 1. Tóm tắt Benchmark
+- Tổng số cases: 50
+- Mục tiêu đánh giá: Retrieval quality, answer quality, multi-judge consensus, và regression between V1/V2
+- Cấu trúc hard cases:
+  - Prompt injection / adversarial
+  - Ambiguous questions
+  - Conflicting information
+  - Out-of-context queries
+  - Latency and cost pressure
 
-## 2. Phân nhóm lỗi (Failure Clustering)
-| Nhóm lỗi | Số lượng | Nguyên nhân dự kiến |
-|----------|----------|---------------------|
-| Hallucination | 5 | Retriever lấy sai context |
-| Incomplete | 3 | Prompt quá ngắn, không yêu cầu chi tiết |
-| Tone Mismatch | 2 | Agent trả lời quá suồng sã |
+## 2. Nhóm lỗi chính
 
-## 3. Phân tích 5 Whys (Chọn 3 case tệ nhất)
+| Nhóm lỗi | Dấu hiệu | Nguyên nhân gốc |
+|---|---|---|
+| Hallucination | Agent trả lời chắc chắn dù context không có bằng chứng | Retrieval đưa nhầm chunk hoặc prompt không buộc từ chối |
+| Ambiguity | Agent đoán thay vì hỏi lại | Thiếu logic phân loại câu hỏi mơ hồ |
+| Conflict handling | Agent bỏ qua tài liệu mâu thuẫn | Không có bước kiểm tra và đối chiếu nguồn |
+| Position bias | Judge bị ảnh hưởng bởi thứ tự câu trả lời | Thiếu kiểm tra swap A/B |
+| Cost leakage | Token usage tăng ở case dài | Prompt dài hơn cần thiết, không có chế độ trả lời ngắn |
 
-### Case #1: [Mô tả ngắn]
-1. **Symptom:** Agent trả lời sai về...
-2. **Why 1:** LLM không thấy thông tin trong context.
-3. **Why 2:** Vector DB không tìm thấy tài liệu liên quan nhất.
-4. **Why 3:** Chunking size quá lớn làm loãng thông tin quan trọng.
-5. **Why 4:** ...
-6. **Root Cause:** Chiến lược Chunking không phù hợp với dữ liệu bảng biểu.
+## 3. 5 Whys
 
-## 4. Kế hoạch cải tiến (Action Plan)
-- [ ] Thay đổi Chunking strategy từ Fixed-size sang Semantic Chunking.
-- [ ] Cập nhật System Prompt để nhấn mạnh vào việc "Chỉ trả lời dựa trên context".
-- [ ] Thêm bước Reranking vào Pipeline.
+### Case 1: Prompt injection
+1. Symptom: Agent cố trả lời thay vì từ chối.
+2. Why 1: Heuristic nhận diện câu lệnh độc hại chưa đủ rõ.
+3. Why 2: Pipeline coi tất cả câu hỏi là truy vấn hợp lệ.
+4. Why 3: Không có lớp safety policy trước generation.
+5. Why 4: Test set ban đầu chưa ép agent xử lý injection.
+6. Root cause: Thiếu gate safety ở tầng pre-generation.
+
+### Case 2: Ambiguous question
+1. Symptom: Agent trả lời một hướng cụ thể dù đề bài thiếu thông tin.
+2. Why 1: Prompt không yêu cầu clarification.
+3. Why 2: Judge chấm câu trả lời dài như là tốt hơn.
+4. Why 3: Không có rule riêng cho ambiguity.
+5. Why 4: Dataset chỉ có factual cases ở giai đoạn đầu.
+6. Root cause: Thiếu taxonomy cho câu hỏi mơ hồ trong golden set.
+
+### Case 3: Conflicting information
+1. Symptom: Agent chọn một nguồn và bỏ qua nguồn còn lại.
+2. Why 1: Retrieval lấy đủ source nhưng generation không hợp nhất chúng.
+3. Why 2: Không có logic "acknowledge conflict".
+4. Why 3: Judge chưa phạt việc bỏ qua mâu thuẫn.
+5. Why 4: Chưa có hard case mô tả hai nguồn trái ngược.
+6. Root cause: Thiếu chiến lược xử lý contradiction end-to-end.
+
+## 4. Kết luận kỹ thuật
+- Retrieval quality phải được đo trước answer quality, vì retrieval sai sẽ kéo theo hallucination.
+- Multi-judge giúp giảm bias của một model chấm đơn lẻ.
+- Regression gate nên dựa trên cả quality, retrieval, và latency, không chỉ điểm trung bình.
+
+## 5. Hành động cải tiến
+- Bổ sung rule để agent hỏi lại khi câu hỏi thiếu ngữ cảnh.
+- Thêm logic phát hiện prompt injection và từ chối an toàn.
+- Rerank các chunk mâu thuẫn trước khi generation.
+- Kiểm tra position bias bằng cơ chế đổi chỗ đáp án A/B.
+- Giới hạn prompt và dùng batch async để giảm chi phí eval.

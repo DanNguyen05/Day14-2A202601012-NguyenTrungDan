@@ -23,7 +23,8 @@ class BenchmarkRunner:
         judge_result = await self.judge.evaluate_multi_judge(
             test_case["question"], 
             response["answer"], 
-            test_case["expected_answer"]
+            test_case["expected_answer"],
+            response,
         )
         
         return {

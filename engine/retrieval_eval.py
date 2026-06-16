@@ -1,3 +1,4 @@
+from difflib import SequenceMatcher
 from typing import List, Dict
 
 class RetrievalEvaluator:
@@ -23,10 +24,49 @@ class RetrievalEvaluator:
                 return 1.0 / (i + 1)
         return 0.0
 
+    def _lexical_relevance(self, expected_answer: str, answer: str) -> float:
+        if not expected_answer or not answer:
+            return 0.0
+        return SequenceMatcher(None, expected_answer.lower(), answer.lower()).ratio()
+
+    async def score(self, case: Dict, response: Dict) -> Dict:
+        expected_ids = case.get("expected_retrieval_ids", [])
+        retrieved_ids = response.get("retrieved_ids", [])
+        expected_answer = case.get("expected_answer", "")
+        answer = response.get("answer", "")
+        hit_rate = self.calculate_hit_rate(expected_ids, retrieved_ids)
+        mrr = self.calculate_mrr(expected_ids, retrieved_ids)
+        relevancy = self._lexical_relevance(expected_answer, answer)
+        faithfulness = 1.0 if hit_rate > 0 else max(0.2, relevancy * 0.8)
+        return {
+            "faithfulness": round(faithfulness, 3),
+            "relevancy": round(relevancy, 3),
+            "retrieval": {
+                "hit_rate": round(hit_rate, 3),
+                "mrr": round(mrr, 3),
+                "expected_ids": expected_ids,
+                "retrieved_ids": retrieved_ids,
+            },
+        }
+
     async def evaluate_batch(self, dataset: List[Dict]) -> Dict:
         """
         Chạy eval cho toàn bộ bộ dữ liệu.
         Dataset cần có trường 'expected_retrieval_ids' và Agent trả về 'retrieved_ids'.
         """
-        # Placeholder logic
-        return {"avg_hit_rate": 0.85, "avg_mrr": 0.72}
+        if not dataset:
+            return {"avg_hit_rate": 0.0, "avg_mrr": 0.0}
+
+        total_hit = 0.0
+        total_mrr = 0.0
+        for case in dataset:
+            expected_ids = case.get("expected_retrieval_ids", [])
+            retrieved_ids = case.get("retrieved_ids", [])
+            total_hit += self.calculate_hit_rate(expected_ids, retrieved_ids)
+            total_mrr += self.calculate_mrr(expected_ids, retrieved_ids)
+
+        count = len(dataset)
+        return {
+            "avg_hit_rate": round(total_hit / count, 3),
+            "avg_mrr": round(total_mrr / count, 3),
+        }

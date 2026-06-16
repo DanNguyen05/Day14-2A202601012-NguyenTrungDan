@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "version": "Agent_V2_Optimized",
+    "total": 50,
+    "timestamp": "2026-06-16 17:55:23"
+  },
+  "metrics": {
+    "avg_score": 4.325,
+    "hit_rate": 0.92,
+    "mrr": 0.82,
+    "agreement_rate": 0.99,
+    "latency_seconds": 0.0299
+  },
+  "quality_signals": {
+    "avg_faithfulness": 0.973,
+    "avg_relevancy": 0.85
+  },
+  "regression": {
+    "baseline_version": "Agent_V1_Base",
+    "target_version": "Agent_V2_Optimized",
+    "delta_avg_score": 2.545,
+    "delta_hit_rate": 0.0,
+    "delta_mrr": 0.0,
+    "release_gate": "approve"
+  },
+  "comparison": {
+    "baseline": {
+      "metadata": {
+        "version": "Agent_V1_Base",
+        "total": 50,
+        "timestamp": "2026-06-16 17:55:23"
+      },
+      "metrics": {
+        "avg_score": 1.78,
+        "hit_rate": 0.92,
+        "mrr": 0.82,
+        "agreement_rate": 0.99,
+        "latency_seconds": 0.0294
+      },
+      "quality_signals": {
+        "avg_faithfulness": 0.949,
+        "avg_relevancy": 0.314
+      }
+    },
+    "target": {
+      "metadata": {
+        "version": "Agent_V2_Optimized",
+        "total": 50,
+        "timestamp": "2026-06-16 17:55:23"
+      },
+      "metrics": {
+        "avg_score": 4.325,
+        "hit_rate": 0.92,
+        "mrr": 0.82,
+        "agreement_rate": 0.99,
+        "latency_seconds": 0.0299
+      },
+      "quality_signals": {
+        "avg_faithfulness": 0.973,
+        "avg_relevancy": 0.85
+      }
+    }
+  }
+}
